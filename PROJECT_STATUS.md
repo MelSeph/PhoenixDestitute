@@ -2,17 +2,17 @@
 
 ## Current milestone
 
-The first newborn scene is playable: choose **Reach for the light** in the crib scene. The choice is saved to the active life and appears in Life Events. It can only be made once and stays recorded when the character is loaded again.
+The **Reach for the light** crib choice and **Observe the changing light** discovery are complete and play-tested. Both are saved to the active life and shown in Life Events.
 
-The user applied migration `0029_one_crib_choice` locally on 2026-12-06; Django started at `127.0.0.1:8000` with no system check issues. In-game persistence across reload still awaits confirmation.
+Migrations `0029_one_crib_choice` and `0030_light_observation` are applied locally. The user confirmed the observation milestone is complete.
 
 ## Decisions
 
 - Reuse the existing `LifeEvent` history to persist this first story choice.
-- Keep the slice to one newborn choice; no training, aging, or wider progression is included.
+- Keep the new slice to one environmental observation; caregivers, households, and skill progression remain future work. The observation and existing crib choice are separate records.
 - `legacy_game/` remains the preserved original game.
 
 ## Next steps
 
-- Play-test the crib choice and Life Events flow in the React/Django development setup.
-- Agree on the next small post-birth scene before extending progression.
+- Design how actual caregivers, household members, and environmental observations are generated before expanding learning.
+- Choose the next small playable milestone.

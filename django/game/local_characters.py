@@ -161,11 +161,16 @@ def choose_crib_action(*, session_key, choice, account_id=None):
     life = _life(entry)
     if life is None or not BirthRecord.objects.filter(playthrough=life).exists():
         raise LocalCharacter.DoesNotExist
-    if choice != "reach_for_light":
+    actions = {
+        "reach_for_light": ("crib_choice", "You reach for a warm patch of light. A gentle voice answers with a laugh."),
+        "observe_light": ("light_observation",
+                          "You follow the afternoon light as it moves across the room. By watching, you begin to understand that the world changes even while you remain still."),
+    }
+    if choice not in actions:
         raise ValidationError("Choose a valid crib action.")
+    event_type, text = actions[choice]
     event, created = LifeEvent.objects.get_or_create(
-        playthrough=life, event_type="crib_choice",
-        defaults={"text": "You reach for a warm patch of light. A gentle voice answers with a laugh."},
+        playthrough=life, event_type=event_type, defaults={"text": text},
     )
     return {"success": True, "created": created,
             "event": {"event_type": event.event_type, "text": event.text, "occurred_at": event.occurred_at.isoformat()}}

@@ -154,6 +154,7 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
   const locked = busy || !ready || childState.busy;
   const current = roster?.current;
   const cribChoiceMade = current?.life_events?.some(event => event.event_type === 'crib_choice') ?? false;
+  const lightObserved = current?.life_events?.some(event => event.event_type === 'light_observation') ?? false;
   const characterSheetOpen = activePane === 'sheet' || activePane === 'lifeEvents';
   const lifeEventsOpen = activePane === 'lifeEvents';
   function toggleCharacterSheet() {
@@ -214,8 +215,8 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
       .catch(error => { if (error.name !== 'AbortError') setLifeEventView({ events: [], error: error.message }); });
     return () => controller.abort();
   }, [lifeEventsOpen, current?.id]);
-  async function reachForLight() {
-    if (cribActionBusy || cribChoiceMade) return;
+  async function recordCribAction(choice, alreadyRecorded) {
+    if (cribActionBusy || alreadyRecorded) return;
     setCribActionBusy(true); setCribActionError('');
     try {
       if (!csrfToken()) {
@@ -225,7 +226,7 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
       if (!csrfToken()) throw new Error('Cookies are required to save your choice.');
       await request('/api/characters/crib-action/', { method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
-        body: JSON.stringify({ choice: 'reach_for_light' }) });
+        body: JSON.stringify({ choice }) });
       setRoster(await request('/api/characters/'));
       setLifeEventView({ events: null, error: '' });
     } catch (error) { setCribActionError(`Your choice could not be saved: ${error.message}`); }
@@ -291,8 +292,11 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
         <h2 id="game-heading">You wake up in your crib</h2>
         <p>Your first moments begin as a newborn. Your choices and starting attributes are ready below.</p>
         <p>A warm patch of light crosses the edge of your blanket.</p>
-        <button type="button" disabled={cribActionBusy || cribChoiceMade} onClick={reachForLight}>
+        <button type="button" disabled={cribActionBusy || cribChoiceMade} onClick={() => recordCribAction('reach_for_light', cribChoiceMade)}>
           {cribChoiceMade ? 'You reached for the light' : cribActionBusy ? 'Saving choice…' : 'Reach for the light'}
+        </button>
+        <button type="button" disabled={cribActionBusy || lightObserved} onClick={() => recordCribAction('observe_light', lightObserved)}>
+          {lightObserved ? 'You observed the changing light' : cribActionBusy ? 'Saving discovery…' : 'Observe the changing light'}
         </button>
         {cribActionError && <p role="alert">{cribActionError}</p>}
       </> : <>

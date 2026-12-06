@@ -386,3 +386,6 @@ The user requested a staged creation flow: Name, then Appearance, then Stat Allo
 # Resource and experience bars — 2026-11-16
 
 The user requested Health, Mana, Stamina, and Experience values centered inside their progress bars, with an Experience bar below the three resource bars. Django returns the active birth character's saved experience and a next-level target of 100 × level². Experience uses a white track and gold fill; dark text is centered over the fills for contrast. See the current implementation in `BirthResourceBars.jsx`.
+## Observation and early learning — 2026-12-06
+
+The user established that newborns can learn from caregivers, siblings, household workers, communities, nonhuman caretakers, and the wider environment, including language, crafts, professions, and magic. Caregiver identity, presence, resources, and family structure are not fixed assumptions. The next test build uses one environmental example, changing light, recorded as a life event. It does not invent caregivers or implement skill progression. See [38-observation-and-early-learning.md](38-observation-and-early-learning.md).

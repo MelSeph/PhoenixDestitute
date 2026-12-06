@@ -336,6 +336,8 @@ class LifeEvent(models.Model):
                                     name="one_welcome_event_per_playthrough"),
             models.UniqueConstraint(fields=["playthrough"], condition=models.Q(event_type="crib_choice"),
                                     name="one_crib_choice_per_playthrough"),
+            models.UniqueConstraint(fields=["playthrough"], condition=models.Q(event_type="light_observation"),
+                                    name="one_light_observation_per_playthrough"),
         ]
 
 
