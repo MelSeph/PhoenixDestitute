@@ -150,6 +150,28 @@ def character_life_events(*, session_key, character_id, account_id=None):
 
 
 @transaction.atomic
+def choose_crib_action(*, session_key, choice, account_id=None):
+    session = _session(session_key)
+    _adopt_active(session, account_id)
+    identifier = session.get_decoded().get("active_player_id")
+    entry = LocalCharacter.objects.select_for_update().select_related("player").get(
+        player_id=identifier, **({"account_id": account_id, "player__account_id": account_id} if account_id else
+                                 {"session": session, "account__isnull": True, "player__account__isnull": True})
+    )
+    life = _life(entry)
+    if life is None or not BirthRecord.objects.filter(playthrough=life).exists():
+        raise LocalCharacter.DoesNotExist
+    if choice != "reach_for_light":
+        raise ValidationError("Choose a valid crib action.")
+    event, created = LifeEvent.objects.get_or_create(
+        playthrough=life, event_type="crib_choice",
+        defaults={"text": "You reach for a warm patch of light. A gentle voice answers with a laugh."},
+    )
+    return {"success": True, "created": created,
+            "event": {"event_type": event.event_type, "text": event.text, "occurred_at": event.occurred_at.isoformat()}}
+
+
+@transaction.atomic
 def new_character(*, session_key, account_id=None):
     session = _session(session_key)
     _adopt_active(session, account_id)

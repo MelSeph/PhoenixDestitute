@@ -331,10 +331,12 @@ class LifeEvent(models.Model):
 
     class Meta:
         ordering = ["occurred_at", "pk"]
-        constraints = [models.UniqueConstraint(
-            fields=["playthrough"], condition=models.Q(event_type="welcome"),
-            name="one_welcome_event_per_playthrough",
-        )]
+        constraints = [
+            models.UniqueConstraint(fields=["playthrough"], condition=models.Q(event_type="welcome"),
+                                    name="one_welcome_event_per_playthrough"),
+            models.UniqueConstraint(fields=["playthrough"], condition=models.Q(event_type="crib_choice"),
+                                    name="one_crib_choice_per_playthrough"),
+        ]
 
 
 class EquipmentPosition(models.TextChoices):

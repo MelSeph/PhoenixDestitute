@@ -44,6 +44,8 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
   const [paneBeforeSheet, setPaneBeforeSheet] = useState('crib');
   const [paneBeforeOptions, setPaneBeforeOptions] = useState('crib');
   const [lifeEventView, setLifeEventView] = useState({ events: null, error: '' });
+  const [cribActionBusy, setCribActionBusy] = useState(false);
+  const [cribActionError, setCribActionError] = useState('');
   const [childState, setChildState] = useState({ busy: false, dirty: false });
   const pending = useRef(false);
   const reportState = useCallback(state => setChildState(state), []);
@@ -151,6 +153,7 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
   }
   const locked = busy || !ready || childState.busy;
   const current = roster?.current;
+  const cribChoiceMade = current?.life_events?.some(event => event.event_type === 'crib_choice') ?? false;
   const characterSheetOpen = activePane === 'sheet' || activePane === 'lifeEvents';
   const lifeEventsOpen = activePane === 'lifeEvents';
   function toggleCharacterSheet() {
@@ -211,6 +214,23 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
       .catch(error => { if (error.name !== 'AbortError') setLifeEventView({ events: [], error: error.message }); });
     return () => controller.abort();
   }, [lifeEventsOpen, current?.id]);
+  async function reachForLight() {
+    if (cribActionBusy || cribChoiceMade) return;
+    setCribActionBusy(true); setCribActionError('');
+    try {
+      if (!csrfToken()) {
+        const response = await fetch('/prototype/', { credentials: 'same-origin' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      }
+      if (!csrfToken()) throw new Error('Cookies are required to save your choice.');
+      await request('/api/characters/crib-action/', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+        body: JSON.stringify({ choice: 'reach_for_light' }) });
+      setRoster(await request('/api/characters/'));
+      setLifeEventView({ events: null, error: '' });
+    } catch (error) { setCribActionError(`Your choice could not be saved: ${error.message}`); }
+    finally { setCribActionBusy(false); }
+  }
   if (screen === 'loading') return <section className="panel"><p role="status">Loading account…</p></section>;
 
   if (screen === 'landing') return <section className="panel account-landing" aria-labelledby="account-heading">
@@ -270,6 +290,11 @@ export default function CharacterManager({ optionsMenu, onCurrentChange }) {
       {current?.kind === 'birth' ? <>
         <h2 id="game-heading">You wake up in your crib</h2>
         <p>Your first moments begin as a newborn. Your choices and starting attributes are ready below.</p>
+        <p>A warm patch of light crosses the edge of your blanket.</p>
+        <button type="button" disabled={cribActionBusy || cribChoiceMade} onClick={reachForLight}>
+          {cribChoiceMade ? 'You reached for the light' : cribActionBusy ? 'Saving choice…' : 'Reach for the light'}
+        </button>
+        {cribActionError && <p role="alert">{cribActionError}</p>}
       </> : <>
         <h2 id="game-heading">Welcome back, {current?.name}</h2>
         <p>Your saved story is loaded. Birth details are unavailable for this older character.</p>

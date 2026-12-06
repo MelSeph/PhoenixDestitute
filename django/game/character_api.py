@@ -62,6 +62,23 @@ def life_events(request):
 
 
 @require_POST
+def crib_action(request):
+    data, error = _body(request, {"choice"})
+    if error is not None:
+        return error
+    try:
+        result = local_characters.choose_crib_action(
+            session_key=request.session.session_key, choice=data["choice"],
+            account_id=request.user.pk if request.user.is_authenticated else None,
+        )
+    except LocalCharacter.DoesNotExist:
+        return JsonResponse({"error": "No active newborn is available."}, status=404)
+    except ValidationError as exc:
+        return JsonResponse({"error": " ".join(exc.messages)}, status=409)
+    return JsonResponse(result)
+
+
+@require_POST
 def load(request):
     return _respond(request, local_characters.load_character, {"character_id"})
 
